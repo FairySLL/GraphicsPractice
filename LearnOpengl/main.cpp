@@ -25,6 +25,17 @@ void mouse_callback(GLFWwindow *window, double xposIn, double yposIn);
 
 void scroll_callback(GLFWwindow *window, double xoffset, double yoffset);
 
+//Code clean-up 07-12-2026
+
+GLFWwindow* init_window();
+
+Shader build_shader(const std::string& vShader_name, const std::string& fShader_name);
+
+unsigned int build_VBO(const float vertices[], unsigned int size);
+
+unsigned int build_VAO(const unsigned int& VBO);
+
+//////////////
 const unsigned int SCR_WIDTH = 800;
 const unsigned int SCR_HEIGHT = 600;
 
@@ -40,50 +51,16 @@ float lastFrame = 0.0f;
 glm::vec3 lightPos(1.2f,1.0f,2.0f);
 
 
+
+
+
 int main() {
-    glfwInit();
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    //glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+    GLFWwindow* window = init_window();
 
-    GLFWwindow *window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "LearnOpenGL", NULL, NULL);
-    if (window == NULL) {
-        std::cout << "Failed to create GLFW window" << std::endl;
-        glfwTerminate();
-        return -1;
-    }
-    //Make the context of our window the main context on the current thread
-    glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-    glfwSetCursorPosCallback(window, mouse_callback);
-    glfwSetScrollCallback(window, scroll_callback);
+// Load Shaders
 
-
-    if (!gladLoadGLLoader((GLADloadproc) glfwGetProcAddress)) {
-        std::cout << "Failed to initalize GLAD" << std::endl;
-        return -1;
-    }
-
-
-    glEnable(GL_DEPTH_TEST);
-
-    //Attempting to fix relative pathing issue
-
-//std:: cout << "Resources dir: " << RESOURCES_DIR << std::endl;
-    std:: string vertPath = std::string(RESOURCES_DIR) + "shaders.vert";
-    //std:: cout << "vertPath: " << std::string(RESOURCES_DIR) + "shaders.vert" + "shaders.vert" << std::endl;
-    std:: string fragPath = std::string(RESOURCES_DIR) + "shaderMult.frag";
-    //std:: cout << "Resources dir: " << std::string(RESOURCES_DIR) + "shaders.frag" << std::endl;
-
-    Shader lightShader(vertPath.c_str(),
-                     fragPath.c_str());
-
-    std:: string lightVPath = std::string(RESOURCES_DIR) + "light.vert";
-    std:: string lightFPath = std::string(RESOURCES_DIR) + "light.frag";
-
-    Shader lampShader(lightVPath.c_str(),
-                        lightFPath.c_str());
+    Shader lightShader = build_shader("shaders.vert", "shaderMult.frag");
+    Shader lampShader = build_shader("light.vert", "light.frag");
 
 
 
@@ -154,13 +131,22 @@ float vertices[] = {
 
 
 
-    unsigned int VBO, VAO;
-    glGenVertexArrays(1, &VAO);
+    unsigned int size = sizeof(vertices);
+    unsigned int VBO = build_VBO(vertices, size);
+
+
+
+    /*
+     *
     glGenBuffers(1, &VBO);
 
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
+    */
+
+
+    unsigned int VAO = build_VAO();
     glBindVertexArray(VAO);
 
     //Position attribute
@@ -214,7 +200,7 @@ glBindVertexArray(VAO);
     lightShader.setInt("material.specular", 1);
 
 
-    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
 
 
     //Rendering loop
@@ -378,7 +364,70 @@ glBindVertexArray(VAO);
     return 0;
 }
 
-//helper functions ---
+//functions
+
+unsigned int build_VAO(const unsigned int& VBO)
+{
+
+
+}
+
+unsigned int build_VBO(const float vertices[], unsigned int size)
+{
+    unsigned int VBO;
+    glGenBuffers(1, &VBO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_STATIC_DRAW);
+
+    return VBO;
+}
+
+GLFWwindow* init_window()
+{
+    glfwInit();
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
+
+    GLFWwindow *window = glfwCreateWindow(SCR_WIDTH, SCR_HEIGHT, "LearnOpenGL", NULL, NULL);
+    if (window == NULL) {
+        std::cout << "Failed to create GLFW window" << std::endl;
+        glfwTerminate();
+    }
+    //Make the context of our window the main context on the current thread
+    glfwMakeContextCurrent(window);
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetScrollCallback(window, scroll_callback);
+
+
+    if (!gladLoadGLLoader((GLADloadproc) glfwGetProcAddress)) {
+        std::cout << "Failed to initalize GLAD" << std::endl;
+    }
+
+
+    glEnable(GL_DEPTH_TEST);
+
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+
+    return window;
+}
+
+
+Shader build_shader(const std::string& vShader_name, const std::string& fShader_name)
+{
+    std:: string vertPath = std::string(RESOURCES_DIR) + vShader_name;
+    std:: string fragPath = std::string(RESOURCES_DIR) + fShader_name;
+
+    Shader newShader(vertPath.c_str(),
+                     fragPath.c_str());
+
+    return newShader;
+}
+
 void framebuffer_size_callback(GLFWwindow *window, int width, int height) {
     glViewport(0, 0, width, height);
 }
@@ -426,3 +475,5 @@ void mouse_callback(GLFWwindow *window, double xposIn, double yposIn) {
 void scroll_callback(GLFWwindow *window, double xoffset, double yoffset) {
     camera.ProcessMouseScroll(static_cast<float>(yoffset));
 }
+
+
