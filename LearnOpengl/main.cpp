@@ -31,9 +31,9 @@ GLFWwindow* init_window();
 
 Shader build_shader(const std::string& vShader_name, const std::string& fShader_name);
 
-unsigned int build_VBO(const float vertices[], unsigned int size);
+void build_cubes(const float vertices[], unsigned int size);
 
-unsigned int build_VAO(const unsigned int& VBO);
+unsigned int build_VAO_att(const unsigned int& VBO, const unsigned int& stride, const unsigned int& vaIndex);
 
 //////////////
 const unsigned int SCR_WIDTH = 800;
@@ -52,6 +52,10 @@ glm::vec3 lightPos(1.2f,1.0f,2.0f);
 
 
 
+//global VAO/VBO/diffuseMap
+unsigned int VAO;
+unsigned int VBO;
+unsigned int diffuseMap;
 
 
 int main() {
@@ -132,30 +136,9 @@ float vertices[] = {
 
 
     unsigned int size = sizeof(vertices);
-    unsigned int VBO = build_VBO(vertices, size);
+    build_cubes(vertices, size);
 
-
-
-    /*
-     *
-    glGenBuffers(1, &VBO);
-
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
-    */
-
-
-    unsigned int VAO = build_VAO();
-    glBindVertexArray(VAO);
-
-    //Position attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
-    glEnableVertexAttribArray(0);
-    // normal attribute
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
-
+//light cube
     unsigned int lightVAO;
     glGenVertexArrays(1, &lightVAO);
     glBindVertexArray(lightVAO);
@@ -164,36 +147,8 @@ float vertices[] = {
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
+// -
 
-glBindVertexArray(VAO);
-
-    //Texture
-    unsigned int diffuseMap;
-    glGenTextures(1, &diffuseMap);
-    glBindTexture(GL_TEXTURE_2D, diffuseMap);
-
-    //set wrapping/filtering options
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    std::string cont2Path = std::string(RESOURCES_DIR) + "container2.png";
-    int width, height, nrChannels;
-    unsigned char *data = stbi_load(cont2Path.c_str(), &width, &height,
-                     &nrChannels, 0);
-    if (data)
-    {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
-    }
-    else
-    {
-        std::cout << "Failed to load texture" << std::endl;
-    }
-    stbi_image_free(data);
-
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
-    glEnableVertexAttribArray(2);
 
     lightShader.use();
     lightShader.setInt("material.diffuse", 0);
@@ -219,15 +174,6 @@ glBindVertexArray(VAO);
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-        //dynamic light color
-        glm::vec3 lightColor;
-        lightColor.x = sin(glfwGetTime() * 2.0f);
-        lightColor.y = sin(glfwGetTime() * 0.7f);
-        lightColor.z = sin(glfwGetTime() * 1.3f);
-
-        glm::vec3 diffuseColor = lightColor * glm::vec3(0.5f);
-        glm::vec3 ambientColor = diffuseColor * glm::vec3(0.2f);
-
         lightShader.use();
         lightShader.setVec3("viewPos", camera.Position);
         lightShader.setFloat("material.shininess", 32.0f);
@@ -238,38 +184,19 @@ glBindVertexArray(VAO);
         lightShader.setVec3("dirLight.ambient", 0.05f, 0.05f, 0.05f);
         lightShader.setVec3("dirLight.diffuse", 0.4f, 0.4f, 0.4f);
         lightShader.setVec3("dirLight.specular", 0.5f, 0.5f, 0.5f);
-        // point light 1
-        lightShader.setVec3("pointLights[0].position", pointLightPositions[0]);
-        lightShader.setVec3("pointLights[0].ambient", 0.05f, 0.05f, 0.05f);
-        lightShader.setVec3("pointLights[0].diffuse", 0.8f, 0.8f, 0.8f);
-        lightShader.setVec3("pointLights[0].specular", 1.0f, 1.0f, 1.0f);
-        lightShader.setFloat("pointLights[0].constant", 1.0f);
-        lightShader.setFloat("pointLights[0].linear", 0.09f);
-        lightShader.setFloat("pointLights[0].quadratic", 0.032f);
-        // point light 2
-        lightShader.setVec3("pointLights[1].position", pointLightPositions[1]);
-        lightShader.setVec3("pointLights[1].ambient", 0.05f, 0.05f, 0.05f);
-        lightShader.setVec3("pointLights[1].diffuse", 0.8f, 0.8f, 0.8f);
-        lightShader.setVec3("pointLights[1].specular", 1.0f, 1.0f, 1.0f);
-        lightShader.setFloat("pointLights[1].constant", 1.0f);
-        lightShader.setFloat("pointLights[1].linear", 0.09f);
-        lightShader.setFloat("pointLights[1].quadratic", 0.032f);
-        // point light 3
-        lightShader.setVec3("pointLights[2].position", pointLightPositions[2]);
-        lightShader.setVec3("pointLights[2].ambient", 0.05f, 0.05f, 0.05f);
-        lightShader.setVec3("pointLights[2].diffuse", 0.8f, 0.8f, 0.8f);
-        lightShader.setVec3("pointLights[2].specular", 1.0f, 1.0f, 1.0f);
-        lightShader.setFloat("pointLights[2].constant", 1.0f);
-        lightShader.setFloat("pointLights[2].linear", 0.09f);
-        lightShader.setFloat("pointLights[2].quadratic", 0.032f);
-        // point light 4
-        lightShader.setVec3("pointLights[3].position", pointLightPositions[3]);
-        lightShader.setVec3("pointLights[3].ambient", 0.05f, 0.05f, 0.05f);
-        lightShader.setVec3("pointLights[3].diffuse", 0.8f, 0.8f, 0.8f);
-        lightShader.setVec3("pointLights[3].specular", 1.0f, 1.0f, 1.0f);
-        lightShader.setFloat("pointLights[3].constant", 1.0f);
-        lightShader.setFloat("pointLights[3].linear", 0.09f);
-        lightShader.setFloat("pointLights[3].quadratic", 0.032f);
+
+        //Set up point lights
+        for (int i = 0; i < sizeof(pointLightPositions); i++) {
+            std::string pointLights = "pointLights[" + std::to_string(i) + "]";
+            lightShader.setVec3(pointLights + ".position", pointLightPositions[i]);
+            lightShader.setVec3(pointLights + ".ambient", 0.05f, 0.05f, 0.05f);
+            lightShader.setVec3(pointLights + ".diffuse", 0.8f, 0.8f, 0.8f);
+            lightShader.setVec3(pointLights + ".specular", 1.0f, 1.0f, 1.0f);
+            lightShader.setFloat(pointLights + ".constant", 1.0f);
+            lightShader.setFloat(pointLights + ".linear", 0.09f);
+            lightShader.setFloat(pointLights + ".quadratic", 0.032f);
+        }
+
         // spotLight
         lightShader.setVec3("spotLight.position", camera.Position);
         lightShader.setVec3("spotLight.direction", camera.Front);
@@ -299,9 +226,6 @@ glBindVertexArray(VAO);
 //Bind diffuse map
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, diffuseMap);
-   /*     //specular
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, specularMap);*/
 
         //render cube---
         glBindVertexArray(VAO);
@@ -310,11 +234,6 @@ glBindVertexArray(VAO);
             model = glm::translate(model, cubePositions[i]);
             float angle = 20.0f * i;
 
-            /*if (i % 3 == 0) {
-                model = glm::rotate(model, (float) glfwGetTime(), glm::vec3(1.0f, 0.3f, 0.5f));
-            } else {
-                model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
-            }*/
             model = glm::rotate(model, glm::radians(angle), glm::vec3(1.0f, 0.3f, 0.5f));
 
             lightShader.setMat4("model", model);
@@ -337,20 +256,6 @@ glBindVertexArray(VAO);
             lampShader.setMat4("model", model);
             glDrawArrays(GL_TRIANGLES, 0, 36);
         }
-/*
-        lampShader.use();
-        lampShader.setMat4("projection", projection);
-        lampShader.setMat4("view", view);
-        model = glm::mat4(1.0f);
-        model = glm::translate(model, lightPos);
-        model = glm::scale(model, glm::vec3(0.5f)); //smaller cube :)
-        lampShader.setMat4("model", model);
-
-        glBindVertexArray(lightVAO);
-        glDrawArrays(GL_TRIANGLES, 0, 36);
-*/
-
-
 
         glfwSwapBuffers(window);
         glfwPollEvents();
@@ -366,21 +271,45 @@ glBindVertexArray(VAO);
 
 //functions
 
-unsigned int build_VAO(const unsigned int& VBO)
+
+
+void build_cubes(const float vertices[], unsigned int size)
 {
-
-
-}
-
-unsigned int build_VBO(const float vertices[], unsigned int size)
-{
-    unsigned int VBO;
+    glGenVertexArrays(1, &VAO);   // this was missing
     glGenBuffers(1, &VBO);
 
+    glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, size, vertices, GL_STATIC_DRAW);
 
-    return VBO;
+    const GLsizei stride = 8 * sizeof(float);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*)(6 * sizeof(float)));
+    glEnableVertexAttribArray(2);
+
+    glGenTextures(1, &diffuseMap);
+    glBindTexture(GL_TEXTURE_2D, diffuseMap);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    std::string path = std::string(RESOURCES_DIR) + "container2.png";
+    int width, height, nrChannels;
+    unsigned char* data = stbi_load(path.c_str(), &width, &height, &nrChannels, 4); // force RGBA
+    if (data)
+    {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else
+    {
+        std::cout << "Failed to load texture: " << stbi_failure_reason() << std::endl;
+    }
+    stbi_image_free(data);
 }
 
 GLFWwindow* init_window()
