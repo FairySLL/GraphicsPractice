@@ -15,6 +15,10 @@ add_executable(LearnOpengl main.cpp src/glad.c
         image.h
         camera.h
         mesh.h
+        Mesh.cpp
+        Mesh.h
+        Model.cpp
+        Model.h
 )
 
 target_compile_definitions(LearnOpengl PRIVATE

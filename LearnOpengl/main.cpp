@@ -14,6 +14,8 @@
 #include <glm/glm/gtc/matrix_transform.hpp>
 #include <glm/glm/gtc/type_ptr.hpp>
 
+#include "Model.h"
+
 
 void framebuffer_size_callback(GLFWwindow *window, int width, int height);
 
@@ -66,7 +68,7 @@ int main() {
     Shader lightShader = build_shader("shaders.vert", "shaderMult.frag");
     Shader lampShader = build_shader("light.vert", "light.frag");
 
-
+    
 
 
 float vertices[] = {
